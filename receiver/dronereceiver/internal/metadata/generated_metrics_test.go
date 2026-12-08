@@ -73,12 +73,18 @@ func TestMetricsBuilder(t *testing.T) {
 			mb.RecordBuildsNumberDataPoint(ts, 1, AttributeCiWorkflowItemStatusSkipped, "git.repo.name-val", "git.branch.name-val")
 			if tt.name == "reaggregate_set" {
 				mb.RecordBuildsNumberDataPoint(ts, 3, AttributeCiWorkflowItemStatusBlocked, "git.repo.name-val-2", "git.branch.name-val-2")
+				// a different timestamp is a different key: must not merge with the above.
+				mb.RecordBuildsNumberDataPoint(ts+1, 3, AttributeCiWorkflowItemStatusBlocked, "git.repo.name-val-2", "git.branch.name-val-2")
+				assert.Equal(t, 2, mb.metricBuildsNumber.data.Sum().DataPoints().Len())
 			}
 			defaultMetricsCount++
 			allMetricsCount++
 			mb.RecordRepoInfoDataPoint(ts, 1, AttributeCiWorkflowItemStatusSkipped, "git.repo.name-val", "git.branch.name-val")
 			if tt.name == "reaggregate_set" {
 				mb.RecordRepoInfoDataPoint(ts, 3, AttributeCiWorkflowItemStatusBlocked, "git.repo.name-val-2", "git.branch.name-val-2")
+				// a different timestamp is a different key: must not merge with the above.
+				mb.RecordRepoInfoDataPoint(ts+1, 3, AttributeCiWorkflowItemStatusBlocked, "git.repo.name-val-2", "git.branch.name-val-2")
+				assert.Equal(t, 2, mb.metricRepoInfo.data.Sum().DataPoints().Len())
 			}
 			defaultMetricsCount++
 			allMetricsCount++
@@ -144,7 +150,9 @@ func TestMetricsBuilder(t *testing.T) {
 						assert.False(t, validatedMetrics["builds_number"], "Found a duplicate in the metrics slice: builds_number")
 						validatedMetrics["builds_number"] = true
 						assert.Equal(t, pmetric.MetricTypeSum, mi.Type())
-						assert.Equal(t, 1, mi.Sum().DataPoints().Len())
+						// 2 points: the merged one above, plus one with a different timestamp that must not have merged with it.
+						assert.Equal(t, 2, mi.Sum().DataPoints().Len())
+						assert.Equal(t, ts+1, mi.Sum().DataPoints().At(1).Timestamp())
 						assert.Equal(t, "Number of builds.", mi.Description())
 						assert.Equal(t, "{build}", mi.Unit())
 						assert.False(t, mi.Sum().IsMonotonic())
@@ -198,7 +206,9 @@ func TestMetricsBuilder(t *testing.T) {
 						assert.False(t, validatedMetrics["repo_info"], "Found a duplicate in the metrics slice: repo_info")
 						validatedMetrics["repo_info"] = true
 						assert.Equal(t, pmetric.MetricTypeSum, mi.Type())
-						assert.Equal(t, 1, mi.Sum().DataPoints().Len())
+						// 2 points: the merged one above, plus one with a different timestamp that must not have merged with it.
+						assert.Equal(t, 2, mi.Sum().DataPoints().Len())
+						assert.Equal(t, ts+1, mi.Sum().DataPoints().At(1).Timestamp())
 						assert.Equal(t, "Repo status.", mi.Description())
 						assert.Equal(t, "{repository}", mi.Unit())
 						assert.False(t, mi.Sum().IsMonotonic())

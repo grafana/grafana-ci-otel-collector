@@ -6,7 +6,6 @@ package githubactionsreceiver // import "github.com/grafana/grafana-ci-otel-coll
 import (
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/confighttp"
-	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/receiver"
 
 	"github.com/grafana/grafana-ci-otel-collector/internal/sharedcomponent"
@@ -35,14 +34,9 @@ func NewFactory() receiver.Factory {
 func createDefaultConfig() component.Config {
 	return &Config{
 		MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
-		ServerConfig: confighttp.ServerConfig{
-			NetAddr: confignet.AddrConfig{
-				Transport: confignet.TransportTypeTCP,
-				Endpoint:  defaultBindEndpoint,
-			},
-		},
-		Path:   defaultPath,
-		Secret: "",
+		ServerConfig:         defaultServerConfig(),
+		Path:                 defaultPath,
+		Secret:               "",
 	}
 }
 
@@ -51,3 +45,12 @@ func createDefaultConfig() component.Config {
 // when it gets CreateLogsReceiver() and CreateMetricsReceiver() but they must not
 // create separate objects, they must use one receiver object per configuration.
 var receivers = sharedcomponent.NewSharedComponents()
+
+// defaultServerConfig starts from confighttp's defaults (keep-alive idle
+// timeout, write and read-header timeouts) so the public webhook endpoint
+// doesn't hold idle connections open forever, then sets our bind endpoint.
+func defaultServerConfig() confighttp.ServerConfig {
+	serverConfig := confighttp.NewDefaultServerConfig()
+	serverConfig.NetAddr.Endpoint = defaultBindEndpoint
+	return serverConfig
+}

@@ -4,6 +4,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/collector/config/confighttp"
+	"go.opentelemetry.io/collector/confmap"
 )
 
 func TestValidate(t *testing.T) {
@@ -111,4 +114,44 @@ func TestValidate(t *testing.T) {
 
 		assert.NoError(t, cfg.Validate())
 	})
+}
+
+// TestLoadConfig decodes a config map the way the collector does, so it
+// catches embedded-struct decoding bugs (e.g. confighttp.ServerConfig's old
+// promoted Unmarshal silently dropping secret/path/drone/repos).
+func TestLoadConfig(t *testing.T) {
+	conf := confmap.NewFromStringMap(map[string]any{
+		"endpoint": "localhost:9999",
+		"path":     "/drone",
+		"secret":   "mysecret",
+		"drone": map[string]any{
+			"token": "token",
+			"host":  "http://drone.local",
+		},
+		"repos": map[string]any{
+			"grafana/grafana": []any{"main"},
+		},
+	})
+
+	cfg := NewFactory().CreateDefaultConfig().(*Config)
+	require.NoError(t, conf.Unmarshal(cfg))
+	require.NoError(t, cfg.Validate())
+
+	assert.Equal(t, "localhost:9999", cfg.NetAddr.Endpoint)
+	assert.Equal(t, "/drone", cfg.Path)
+	assert.Equal(t, "mysecret", cfg.Secret)
+	assert.Equal(t, "http://drone.local", cfg.DroneConfig.Host)
+	assert.Equal(t, map[string][]string{"grafana/grafana": {"main"}}, cfg.ReposConfig)
+
+	// Defaults from confighttp.NewDefaultServerConfig survive decoding.
+	defaults := confighttp.NewDefaultServerConfig()
+	assert.Equal(t, defaults.WriteTimeout, cfg.WriteTimeout)
+	assert.Equal(t, defaults.ReadHeaderTimeout, cfg.ReadHeaderTimeout)
+	assert.Equal(t, defaults.Keepalive, cfg.Keepalive)
+}
+
+func TestLoadConfig_RejectsUnknownKeys(t *testing.T) {
+	conf := confmap.NewFromStringMap(map[string]any{"not_a_real_key": true})
+	cfg := NewFactory().CreateDefaultConfig().(*Config)
+	assert.Error(t, conf.Unmarshal(cfg))
 }

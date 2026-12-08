@@ -178,16 +178,16 @@ func TestLoadConfig(t *testing.T) {
 	sub, err := cm.Sub(id.String())
 	require.NoError(t, err)
 
+	// Endpoint comes from the YAML; the timeouts and keep-alive should be
+	// confighttp's defaults carried over from createDefaultConfig.
+	expectedServerConfig := confighttp.NewDefaultServerConfig()
+	expectedServerConfig.NetAddr.Endpoint = "localhost:8080"
+
 	expect := &Config{
 		MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
-		ServerConfig: confighttp.ServerConfig{
-			NetAddr: confignet.AddrConfig{
-				Transport: confignet.TransportTypeTCP,
-				Endpoint:  "localhost:8080",
-			},
-		},
-		Path:   "/ghaevents",
-		Secret: "mysecret",
+		ServerConfig:         expectedServerConfig,
+		Path:                 "/ghaevents",
+		Secret:               "mysecret",
 	}
 
 	// create expected config

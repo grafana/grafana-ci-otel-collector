@@ -20,6 +20,7 @@ require (
 	go.opentelemetry.io/collector/consumer v1.72.0
 	go.opentelemetry.io/collector/consumer/consumertest v0.166.0
 	go.opentelemetry.io/collector/pdata v1.72.0
+	go.opentelemetry.io/collector/pdata/xpdata v0.166.0
 	go.opentelemetry.io/collector/receiver v1.72.0
 	go.opentelemetry.io/collector/receiver/receiverhelper v0.166.0
 	go.opentelemetry.io/collector/receiver/receivertest v0.166.0
