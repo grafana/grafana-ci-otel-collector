@@ -74,18 +74,27 @@ func TestMetricsBuilder(t *testing.T) {
 			mb.RecordBuildInfoDataPoint(ts, 1, "version-val", "goversion-val", "goos-val", "goarch-val")
 			if tt.name == "reaggregate_set" {
 				mb.RecordBuildInfoDataPoint(ts, 3, "version-val-2", "goversion-val-2", "goos-val-2", "goarch-val-2")
+				// a different timestamp is a different key: must not merge with the above.
+				mb.RecordBuildInfoDataPoint(ts+1, 3, "version-val-2", "goversion-val-2", "goos-val-2", "goarch-val-2")
+				assert.Equal(t, 2, mb.metricBuildInfo.data.Gauge().DataPoints().Len())
 			}
 			defaultMetricsCount++
 			allMetricsCount++
 			mb.RecordWorkflowJobsCountDataPoint(ts, 1, "vcs.repository.name-val", "ci.github.workflow.job.labels-val", AttributeCiGithubWorkflowJobStatusCompleted, AttributeCiGithubWorkflowJobConclusionSuccess, true)
 			if tt.name == "reaggregate_set" {
 				mb.RecordWorkflowJobsCountDataPoint(ts, 3, "vcs.repository.name-val-2", "ci.github.workflow.job.labels-val-2", AttributeCiGithubWorkflowJobStatusInProgress, AttributeCiGithubWorkflowJobConclusionFailure, false)
+				// a different timestamp is a different key: must not merge with the above.
+				mb.RecordWorkflowJobsCountDataPoint(ts+1, 3, "vcs.repository.name-val-2", "ci.github.workflow.job.labels-val-2", AttributeCiGithubWorkflowJobStatusInProgress, AttributeCiGithubWorkflowJobConclusionFailure, false)
+				assert.Equal(t, 2, mb.metricWorkflowJobsCount.data.Sum().DataPoints().Len())
 			}
 			defaultMetricsCount++
 			allMetricsCount++
 			mb.RecordWorkflowRunsCountDataPoint(ts, 1, "vcs.repository.name-val", "ci.github.workflow.run.labels-val", AttributeCiGithubWorkflowRunStatusCompleted, AttributeCiGithubWorkflowRunConclusionSuccess, true)
 			if tt.name == "reaggregate_set" {
 				mb.RecordWorkflowRunsCountDataPoint(ts, 3, "vcs.repository.name-val-2", "ci.github.workflow.run.labels-val-2", AttributeCiGithubWorkflowRunStatusInProgress, AttributeCiGithubWorkflowRunConclusionFailure, false)
+				// a different timestamp is a different key: must not merge with the above.
+				mb.RecordWorkflowRunsCountDataPoint(ts+1, 3, "vcs.repository.name-val-2", "ci.github.workflow.run.labels-val-2", AttributeCiGithubWorkflowRunStatusInProgress, AttributeCiGithubWorkflowRunConclusionFailure, false)
+				assert.Equal(t, 2, mb.metricWorkflowRunsCount.data.Sum().DataPoints().Len())
 			}
 
 			res := pcommon.NewResource()
@@ -150,7 +159,9 @@ func TestMetricsBuilder(t *testing.T) {
 						assert.False(t, validatedMetrics["build.info"], "Found a duplicate in the metrics slice: build.info")
 						validatedMetrics["build.info"] = true
 						assert.Equal(t, pmetric.MetricTypeGauge, mi.Type())
-						assert.Equal(t, 1, mi.Gauge().DataPoints().Len())
+						// 2 points: the merged one above, plus one with a different timestamp that must not have merged with it.
+						assert.Equal(t, 2, mi.Gauge().DataPoints().Len())
+						assert.Equal(t, ts+1, mi.Gauge().DataPoints().At(1).Timestamp())
 						assert.Equal(t, "Build info.", mi.Description())
 						assert.Equal(t, "{build}", mi.Unit())
 						dp := mi.Gauge().DataPoints().At(0)
@@ -210,7 +221,9 @@ func TestMetricsBuilder(t *testing.T) {
 						assert.False(t, validatedMetrics["workflow.jobs.count"], "Found a duplicate in the metrics slice: workflow.jobs.count")
 						validatedMetrics["workflow.jobs.count"] = true
 						assert.Equal(t, pmetric.MetricTypeSum, mi.Type())
-						assert.Equal(t, 1, mi.Sum().DataPoints().Len())
+						// 2 points: the merged one above, plus one with a different timestamp that must not have merged with it.
+						assert.Equal(t, 2, mi.Sum().DataPoints().Len())
+						assert.Equal(t, ts+1, mi.Sum().DataPoints().At(1).Timestamp())
 						assert.Equal(t, "Number of jobs.", mi.Description())
 						assert.Equal(t, "{job}", mi.Unit())
 						assert.True(t, mi.Sum().IsMonotonic())
@@ -274,7 +287,9 @@ func TestMetricsBuilder(t *testing.T) {
 						assert.False(t, validatedMetrics["workflow.runs.count"], "Found a duplicate in the metrics slice: workflow.runs.count")
 						validatedMetrics["workflow.runs.count"] = true
 						assert.Equal(t, pmetric.MetricTypeSum, mi.Type())
-						assert.Equal(t, 1, mi.Sum().DataPoints().Len())
+						// 2 points: the merged one above, plus one with a different timestamp that must not have merged with it.
+						assert.Equal(t, 2, mi.Sum().DataPoints().Len())
+						assert.Equal(t, ts+1, mi.Sum().DataPoints().At(1).Timestamp())
 						assert.Equal(t, "Number of runs.", mi.Description())
 						assert.Equal(t, "{run}", mi.Unit())
 						assert.True(t, mi.Sum().IsMonotonic())
