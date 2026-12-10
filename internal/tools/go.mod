@@ -6,7 +6,7 @@ require (
 	github.com/golangci/golangci-lint/v2 v2.15.0
 	github.com/google/osv-scanner/v2 v2.5.1
 	github.com/securego/gosec/v2 v2.29.0
-	go.opentelemetry.io/build-tools/crosslink v0.30.0
+	go.opentelemetry.io/build-tools/crosslink v0.31.0
 	go.opentelemetry.io/collector/cmd/builder v0.166.0
 	go.opentelemetry.io/collector/cmd/mdatagen v0.166.0
 	golang.org/x/tools v0.53.0
@@ -373,7 +373,7 @@ require (
 	go.augendre.info/fatcontext v0.10.1 // indirect
 	go.etcd.io/bbolt v1.5.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
-	go.opentelemetry.io/build-tools v0.30.0 // indirect
+	go.opentelemetry.io/build-tools v0.31.0 // indirect
 	go.opentelemetry.io/collector/client v1.72.0 // indirect
 	go.opentelemetry.io/collector/component v1.72.0 // indirect
 	go.opentelemetry.io/collector/config/configoptional v1.72.0 // indirect
