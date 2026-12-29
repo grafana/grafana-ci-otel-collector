@@ -160,6 +160,9 @@ jobs:
     permissions:
       id-token: write
       contents: read
+      # Build provenance for the Cloudsmith image, attached by docker-build-push-image.
+      attestations: write
+      artifact-metadata: write
     needs:
       - lint
       - test
@@ -172,18 +175,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Push to GAR
+      # Pushes the same build to GAR and to the Cloudsmith dev repository
+      # (grafana-ci-otel-collector-dev), so both hold the same digest. Cloudsmith
+      # login uses this job's GitHub OIDC token, which Cloudsmith only accepts
+      # for pushes to main.
+      # TODO: drop GAR once cicd-o11y pulls only from Cloudsmith and the GAR
+      # upstreams on the Cloudsmith repositories are removed.
+      - name: Push to GAR and Cloudsmith
         id: push
-        uses: grafana/shared-workflows/actions/push-to-gar-docker@524cae7d26b8ed09a35a1216e280371726bc5289 # push-to-gar-docker/v0.7.1
+        uses: grafana/shared-workflows/actions/docker-build-push-image@0f0971f0ea6eaa0bda5e673a57d205cfefbbb79d # docker-build-push-image/v1.2.0
         with:
-          # Only push to GAR on main branch pushes
+          registries: gar,cloudsmith
+          # Only push on main branch pushes
           push: ${{ github.event_name == 'push' && github.ref_name == 'main' }}
           tags: |-
             ${{ github.sha }}
             "latest"
           context: "."
-          image_name: "grafana-ci-otel-collector"
-          environment: "prod"
+          gar-image: "grafana-ci-otel-collector"
+          gar-environment: "prod"
 
       - name: Compute digest-pinned image reference
         id: image-ref
@@ -192,7 +202,8 @@ jobs:
           TAGS: ${{ steps.push.outputs.tags }}
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
-          TAG="$(echo "${TAGS}" | head -n1)"
+          # The tags list both registries; sign the GAR image, which deploys pull today.
+          TAG="$(echo "${TAGS}" | grep '^us-docker.pkg.dev/' | head -n1)"
           if [ -z "${TAG}" ] || [[ "${DIGEST}" != sha256:* ]]; then
             echo "::error::Could not determine pushed image reference (tag='${TAG}', digest='${DIGEST}')"
             exit 1
