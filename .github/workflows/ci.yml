@@ -220,7 +220,7 @@ jobs:
       attestations: write
       contents: read
       id-token: write
-    uses: grafana/shared-workflows/.github/workflows/sign-and-attest.yml@ea274225595a45d77c612cde79349275234e7a6e # main
+    uses: grafana/shared-workflows/.github/workflows/sign-and-attest.yml@9d61c305eb5b8d029b20f6c0d24918db7c81b820 # main
     with:
       image: ${{ needs.build-and-push.outputs.image }}
 
